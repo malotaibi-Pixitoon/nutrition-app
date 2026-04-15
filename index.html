@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NutriDay — Weight Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0e0f13; --surface: #16181f; --surface2: #1e2029;
+            --border: #2a2d38; --accent: #c8f060; --accent2: #60d4f0;
+            --text: #f0f1f5; --muted: #6b7080; --radius: 20px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; max-width: 430px; margin: 0 auto; padding-bottom: 120px; }
+
+        .view { display: none; padding: 20px; animation: fadeIn 0.3s ease; }
+        .view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .header { padding: 40px 20px 10px; display: flex; justify-content: space-between; align-items: flex-end; }
+        .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 26px; }
+        .logo span { color: var(--accent); }
+
+        /* PROGRESS DASHBOARD */
+        .progress-hero { background: linear-gradient(135deg, #1e2029 0%, #16181f 100%); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 20px; text-align: center; }
+        .weight-diff { font-family: 'Syne', sans-serif; font-size: 42px; font-weight: 800; color: var(--accent); line-height: 1; }
+        .weight-diff span { font-size: 16px; color: var(--muted); vertical-align: middle; margin-left: 5px; }
+
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+        .stat-card { background: var(--surface); border: 1px solid var(--border); padding: 18px; border-radius: var(--radius); }
+        .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+        .stat-value { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; }
+
+        /* INPUTS */
+        .profile-section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 20px; }
+        .input-row { margin-bottom: 15px; }
+        .input-row label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+        input { width: 100%; background: var(--surface2); border: 1px solid var(--border); padding: 14px; border-radius: 12px; color: white; font-family: inherit; font-size: 16px; outline: none; transition: border 0.2s; }
+        input:focus { border-color: var(--accent); }
+        .btn-action { width: 100%; background: var(--accent); color: #0e0f13; border: none; padding: 18px; border-radius: 15px; font-weight: 800; font-family: 'Syne'; cursor: pointer; text-transform: uppercase; }
+
+        /* MEALS */
+        .meal-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 16px; overflow: hidden; }
+        .meal-header { padding: 12px 20px; background: rgba(255,255,255,0.03); font-family: 'Syne'; font-size: 14px; color: var(--muted); }
+        .option { padding: 16px 20px; border-bottom: 1px solid var(--border); cursor: pointer; display: flex; align-items: center; gap: 14px; }
+        .option.selected { background: rgba(200, 240, 96, 0.08); border-left: 4px solid var(--accent); }
+        .check-circle { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border); flex-shrink: 0; }
+        .selected .check-circle { border-color: var(--accent); background: var(--accent); }
+
+        /* HISTORY LIST */
+        .history-list { margin-top: 20px; }
+        .history-item { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+
+        .nav { position: fixed; bottom: 0; left: 0; right: 0; background: #16181fcc; backdrop-filter: blur(15px); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 15px 10px 30px; z-index: 100; }
+        .nav-item { color: var(--muted); text-align: center; flex: 1; font-size: 10px; font-weight: 700; cursor: pointer; }
+        .nav-item.active { color: var(--accent); }
+        .nav-icon { font-size: 22px; display: block; margin-bottom: 4px; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="logo">Nutri<span>Day</span></div>
+        <div id="dateDisplay" style="font-size: 12px; color: var(--muted);"></div>
+    </div>
+
+    <div id="view-today" class="view active">
+        <div class="stat-grid">
+            <div class="stat-card"><div class="stat-label">Cals Logged</div><div class="stat-value" id="calDisplay">0</div></div>
+            <div class="stat-card"><div class="stat-label">Water</div><div class="stat-value" id="waterDisplay" style="color: var(--accent2);">0.0L</div></div>
+        </div>
+        <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+            <button class="btn-action" style="background: var(--surface2); color: var(--accent2);" onclick="addWater(0.25)">+ Add 250ml Water</button>
+        </div>
+        <div id="mealsList"></div>
+    </div>
+
+    <div id="view-history" class="view">
+        <h2 style="font-family: 'Syne'; margin-bottom: 20px;">Daily Logs</h2>
+        <div id="historyContainer"></div>
+    </div>
+
+    <div id="view-progress" class="view">
+        <div class="progress-hero">
+            <div class="stat-label">Total Weight Lost</div>
+            <div class="weight-diff" id="totalLost">0.0<span>kg</span></div>
+        </div>
+
+        <div class="stat-grid">
+            <div class="stat-card">
+                <div class="stat-label">Current BMI</div>
+                <div class="stat-value" id="bmiVal">--.-</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Start Weight</div>
+                <div class="stat-value" id="startWeight">--.-</div>
+            </div>
+        </div>
+
+        <div class="profile-section">
+            <h3 style="font-family:'Syne'; font-size: 16px; margin-bottom: 15px;">Update Weight</h3>
+            <div class="input-row"><label>Current Weight (kg)</label><input type="number" id="wIn" step="0.1"></div>
+            <div class="input-row"><label>Target Weight (kg)</label><input type="number" id="tIn" step="0.1"></div>
+            <div class="input-row"><label>Height (cm)</label><input type="number" id="hIn"></div>
+            <div class="input-row"><label>Age</label><input type="number" id="aIn"></div>
+            <button class="btn-action" onclick="saveStats()">Update & Log Progress</button>
+        </div>
+
+        <div class="history-list">
+            <h3 style="font-family:'Syne'; font-size: 14px; color: var(--muted);">Weight Journey</h3>
+            <div id="weightLogContainer"></div>
+        </div>
+    </div>
+
+    <nav class="nav">
+        <div class="nav-item active" onclick="tab('today', this)"><span class="nav-icon">🍏</span>Today</div>
+        <div class="nav-item" onclick="tab('history', this)"><span class="nav-icon">📊</span>History</div>
+        <div class="nav-item" onclick="tab('progress', this)"><span class="nav-icon">📈</span>Progress</div>
+    </nav>
+
+    <script>
+        const DATE_ID = new Date().toISOString().slice(0, 10);
+        
+        const MEAL_PLAN = [
+            { id: 'brk', name: 'Breakfast', options: [
+                { text: '2 Eggs, Zaatar, Bread, Veg', cal: 380 },
+                { text: 'Greek Yogurt, Garlic, Bread', cal: 320 },
+                { text: 'Custom/Extra Breakfast', cal: 550 }
+            ]},
+            { id: 'lun', name: 'Lunch', options: [
+                { text: 'Chicken Breast, Rice, Veg', cal: 550 },
+                { text: 'Grilled Meat, Bread, Salad', cal: 620 },
+                { text: 'Custom/Extra Lunch', cal: 850 }
+            ]},
+            { id: 'snk', name: 'Snack', options: [
+                { text: 'Fruit + Yogurt', cal: 210 },
+                { text: 'Popcorn + Tea', cal: 140 },
+                { text: 'Custom/Extra Snack', cal: 350 }
+            ]},
+            { id: 'din', name: 'Dinner', options: [
+                { text: 'Chicken Vegetable Soup', cal: 280 },
+                { text: 'Tuna Salad, Veg, Bread', cal: 340 },
+                { text: 'Custom/Extra Dinner', cal: 600 }
+            ]}
+        ];
+
+        let state = JSON.parse(localStorage.getItem('nutri_app_final')) || { 
+            logs: {}, 
+            user: { weightHistory: [] } 
+        };
+
+        function tab(id, el) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById('view-'+id).classList.add('active');
+            el.classList.add('active');
+            if(id === 'history') renderHistory();
+            if(id === 'progress') renderWeightJourney();
+        }
+
+        function init() {
+            if(!state.logs[DATE_ID]) state.logs[DATE_ID] = { meals: {}, water: 0 };
+            document.getElementById('dateDisplay').textContent = new Date().toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'});
+            renderToday();
+            loadStatsUI();
+        }
+
+        function renderToday() {
+            const list = document.getElementById('mealsList');
+            const day = state.logs[DATE_ID];
+            let total = 0;
+
+            list.innerHTML = MEAL_PLAN.map(m => {
+                const sel = day.meals[m.id];
+                if(sel !== undefined) total += m.options[sel].cal;
+                return `
+                    <div class="meal-card">
+                        <div class="meal-header">${m.name}</div>
+                        ${m.options.map((o, i) => `
+                            <div class="option ${sel === i ? 'selected' : ''}" onclick="logMeal('${m.id}', ${i})">
+                                <div class="check-circle"></div>
+                                <div style="flex:1">
+                                    <div style="font-size:14px;">${o.text}</div>
+                                    <div style="font-size:11px; color:var(--muted);">${o.cal} kcal</div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('calDisplay').textContent = total;
+            document.getElementById('waterDisplay').textContent = day.water.toFixed(2) + 'L';
+            localStorage.setItem('nutri_app_final', JSON.stringify(state));
+        }
+
+        function logMeal(mid, idx) {
+            state.logs[DATE_ID].meals[mid] = (state.logs[DATE_ID].meals[mid] === idx) ? undefined : idx;
+            renderToday();
+        }
+
+        function addWater(v) {
+            state.logs[DATE_ID].water = Math.max(0, state.logs[DATE_ID].water + v);
+            renderToday();
+        }
+
+        // --- WEIGHT PROGRESS LOGIC ---
+        function saveStats() {
+            const currentW = parseFloat(document.getElementById('wIn').value);
+            const targetW = parseFloat(document.getElementById('tIn').value);
+            const height = parseFloat(document.getElementById('hIn').value);
+            const age = parseInt(document.getElementById('aIn').value);
+
+            if(!currentW || !height) return alert("Please enter weight and height.");
+
+            // Add to history if weight changed or history is empty
+            const history = state.user.weightHistory || [];
+            if(history.length === 0 || history[history.length - 1].w !== currentW) {
+                history.push({ date: new Date().toLocaleDateString(), w: currentW });
+            }
+
+            state.user = { 
+                currentW, targetW, height, age, 
+                weightHistory: history,
+                startW: history[0].w 
+            };
+
+            localStorage.setItem('nutri_app_final', JSON.stringify(state));
+            loadStatsUI();
+            renderWeightJourney();
+        }
+
+        function loadStatsUI() {
+            const u = state.user;
+            if(!u.currentW) return;
+            
+            document.getElementById('wIn').value = u.currentW;
+            document.getElementById('tIn').value = u.targetW || '';
+            document.getElementById('hIn').value = u.height;
+            document.getElementById('aIn').value = u.age;
+
+            document.getElementById('startWeight').textContent = u.startW.toFixed(1) + ' kg';
+            document.getElementById('totalLost').innerHTML = (u.startW - u.currentW).toFixed(1) + '<span>kg</span>';
+            
+            const bmi = (u.currentW / ((u.height/100)**2)).toFixed(1);
+            document.getElementById('bmiVal').textContent = bmi;
+        }
+
+        function renderWeightJourney() {
+            const container = document.getElementById('weightLogContainer');
+            const history = state.user.weightHistory || [];
+            container.innerHTML = history.slice().reverse().map(entry => `
+                <div class="history-item">
+                    <span style="color: var(--muted); font-size: 13px;">${entry.date}</span>
+                    <span style="font-weight: 700;">${entry.w.toFixed(1)} kg</span>
+                </div>
+            `).join('');
+        }
+
+        function renderHistory() {
+            const cont = document.getElementById('historyContainer');
+            const keys = Object.keys(state.logs).sort().reverse();
+            cont.innerHTML = keys.map(k => {
+                const day = state.logs[k];
+                let dayCals = 0;
+                MEAL_PLAN.forEach(m => { if(day.meals[m.id] !== undefined) dayCals += m.options[day.meals[m.id]].cal; });
+                return `<div class="stat-card" style="margin-bottom:10px; display:flex; justify-content:space-between;">
+                    <div><b>${k}</b><div style="font-size:11px; color:var(--muted);">${dayCals} kcal</div></div>
+                    <div style="color:var(--accent2); font-weight:700;">${day.water}L</div>
+                </div>`;
+            }).join('');
+        }
+
+        init();
+    </script>
+</body>
+</html>
